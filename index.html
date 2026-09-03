@@ -17,7 +17,7 @@
       <span></span><span></span><span></span>
     </button>
   </header>
-  <div class="mobile-nav" id="mobile-nav">
+  <div class="mobile-nav" id="mobile-nav" role="dialog" aria-modal="true" aria-label="Меню">
     <nav aria-label="Мобильная навигация">
       <a href="#portfolio">Портфолио</a>
       <a href="#prices">Стоимость</a>
@@ -81,6 +81,14 @@
       <article class="price-card featured"><span class="popular">Чаще выбирают</span><div class="price-title"><h3>Standard</h3><span>2 часа</span></div><p class="price">22 000 ₽</p><ul><li>Концепция и помощь со стилизацией</li><li>До 3 образов и 2 локаций</li><li>35 фотографий в авторской обработке</li><li>Анонс серии в течение 3 дней</li></ul><a href="#contact">Выбрать пакет <span>↗</span></a></article>
       <article class="price-card"><div class="price-title"><h3>Premium</h3><span>до 5 часов</span></div><p class="price">38 000 ₽</p><ul><li>Полная разработка визуальной истории</li><li>Неограниченное количество образов</li><li>70 фотографий в авторской обработке</li><li>Фотокнига 20 × 20 см</li></ul><a href="#contact">Выбрать пакет <span>↗</span></a></article>
     </div>
+    <div class="prices-trust">
+      <div class="trust-steps">
+        <div><span>01</span><p>Обсуждаем задачу и выбираем пакет</p></div>
+        <div><span>02</span><p>Бронируем дату — предоплата 30% фиксирует съёмку</p></div>
+        <div><span>03</span><p>Получаете фотографии в срок пакета</p></div>
+      </div>
+      <blockquote class="trust-quote">«Съёмка прошла легко, а получившиеся кадры — то самое, что хотелось увидеть.»<cite>— Мария, love story съёмка</cite></blockquote>
+    </div>
   </section>
   <section class="contact" id="contact">
     <p class="eyebrow">Открыта к съёмкам · Сентябрь / Октябрь</p><h2>Давайте создадим<br><em>что-то настоящее.</em></h2><a href="mailto:hello@volkova.photo">hello@volkova.photo <span>↗</span></a>
@@ -93,15 +101,39 @@
   var panel = document.getElementById('mobile-nav');
   if (!toggle || !panel) return;
 
+  var desktopNav = document.querySelector('.site-header nav');
+  var mobileNavList = panel.querySelector('nav');
+  if (desktopNav && mobileNavList) {
+    mobileNavList.innerHTML = '';
+    desktopNav.querySelectorAll('a').forEach(function (a) {
+      mobileNavList.appendChild(a.cloneNode(true));
+    });
+  }
+  var desktopCta = document.querySelector('.header-cta');
+  var mobileCta = panel.querySelector('.mobile-nav-cta');
+  if (desktopCta && mobileCta) {
+    mobileCta.innerHTML = desktopCta.innerHTML;
+  }
+
+  var trapEls = [toggle].concat(Array.prototype.slice.call(panel.querySelectorAll('a')));
+  var bypassEls = [document.querySelector('.brand'), document.querySelector('.header-cta')].filter(Boolean);
+
   function close() {
     toggle.setAttribute('aria-expanded', 'false');
     panel.classList.remove('is-open');
+    document.documentElement.classList.remove('menu-open');
     document.documentElement.style.overflow = '';
+    bypassEls.forEach(function (el) { el.removeAttribute('tabindex'); });
+    toggle.focus();
   }
   function open() {
     toggle.setAttribute('aria-expanded', 'true');
     panel.classList.add('is-open');
+    document.documentElement.classList.add('menu-open');
     document.documentElement.style.overflow = 'hidden';
+    bypassEls.forEach(function (el) { el.setAttribute('tabindex', '-1'); });
+    var firstLink = panel.querySelector('a');
+    if (firstLink) firstLink.focus();
   }
 
   toggle.addEventListener('click', function () {
@@ -111,10 +143,21 @@
     link.addEventListener('click', close);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key === 'Tab' && toggle.getAttribute('aria-expanded') === 'true') {
+      var first = trapEls[0];
+      var last = trapEls[trapEls.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   });
   window.matchMedia('(min-width: 851px)').addEventListener('change', function (e) {
-    if (e.matches) close();
+    if (e.matches && toggle.getAttribute('aria-expanded') === 'true') close();
   });
 
   var navLinks = document.querySelectorAll('.site-header nav a, .mobile-nav nav a');
@@ -135,6 +178,15 @@
       });
     }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
     sections.forEach(function (s) { sectionObserver.observe(s); });
+  }
+
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var updateHeaderSolid = function () {
+      header.classList.toggle('is-solid', window.scrollY > 40);
+    };
+    updateHeaderSolid();
+    window.addEventListener('scroll', updateHeaderSolid, { passive: true });
   }
 })();
 </script>
